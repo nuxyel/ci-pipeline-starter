@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ci-pipeline-starter-python-app"
+version = "0.1.0"
+description = "Minimal FastAPI example used by the ci-pipeline-starter workflows."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.136.0",
+  "uvicorn==0.44.0",
+]
+
+[tool.setuptools]
+py-modules = ["main"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=main --cov-report=term-missing --cov-fail-under=80"
