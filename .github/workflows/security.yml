@@ -66,4 +66,4 @@ jobs:
           pip install -r requirements.txt pip-audit
 
       - name: Audit Python dependencies
-        run: pip-audit -r requirement.txt
+        run: pip-audit -r requirements.txt
