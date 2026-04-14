@@ -1,0 +1,102 @@
+name: Preview Deployment
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_WORKDIR: .
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deployment prerequisites
+        id: prereqs
+        env:
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          if [ "$IS_FORK" = "true" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "reason=Skipping preview deployment because pull_request runs from forks do not receive Vercel secrets." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -z "${VERCEL_TOKEN:-}" ] || [ -z "${VERCEL_ORG_ID:-}" ] || [ -z "${VERCEL_PROJECT_ID:-}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "reason=Skipping preview deployment because VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID is missing." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Report skipped deployment
+        if: steps.prereqs.outputs.ready != 'true'
+        run: echo "${{ steps.prereqs.outputs.reason }}"
+
+      - name: Check out repository
+        if: steps.prereqs.outputs.ready == 'true'
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        if: steps.prereqs.outputs.ready == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install Vercel CLI
+        if: steps.prereqs.outputs.ready == 'true'
+        run: npm install --global vercel@latest
+
+      - name: Pull preview configuration
+        if: steps.prereqs.outputs.ready == 'true'
+        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKDIR"
+
+      - name: Build preview deployment
+        if: steps.prereqs.outputs.ready == 'true'
+        run: vercel build --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKDIR"
+
+      - name: Deploy preview
+        id: deploy
+        if: steps.prereqs.outputs.ready == 'true'
+        run: |
+          preview_url="$(vercel deploy --prebuilt --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKDIR" --yes | tail -n 1 | tr -d '\r')"
+          echo "url=$preview_url" >> "$GITHUB_OUTPUT"
+
+      - name: Upsert pull request comment
+        if: steps.prereqs.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          comment_body="$(cat <<EOF
+          <!-- vercel-preview-comment -->
+          Preview deployment is ready: ${PREVIEW_URL}
+
+          Update \`VERCEL_WORKDIR\` in \`.github/workflows/preview.yml\` if your deployable app is not at the repository root.
+          EOF
+          )"
+
+          existing_comment_id="$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- vercel-preview-comment -->"))) | .id' | head -n 1)"
+
+          if [ -n "$existing_comment_id" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${existing_comment_id}" --method PATCH -f body="$comment_body" >/dev/null
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --method POST -f body="$comment_body" >/dev/null
+          fi
