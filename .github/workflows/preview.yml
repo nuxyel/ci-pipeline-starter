@@ -20,7 +20,7 @@ env:
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-  VERCEL_WORKDIR: .
+  VERCEL_WORKING_DIRECTORY: .
 
 jobs:
   deploy-preview:
@@ -65,17 +65,17 @@ jobs:
 
       - name: Pull preview configuration
         if: steps.prereqs.outputs.ready == 'true'
-        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKDIR"
+        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKING_DIRECTORY"
 
       - name: Build preview deployment
         if: steps.prereqs.outputs.ready == 'true'
-        run: vercel build --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKDIR"
+        run: vercel build --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKING_DIRECTORY"
 
       - name: Deploy preview
         id: deploy
         if: steps.prereqs.outputs.ready == 'true'
         run: |
-          preview_url="$(vercel deploy --prebuilt --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKDIR" --yes | tail -n 1 | tr -d '\r')"
+          preview_url="$(vercel deploy --prebuilt --token="$VERCEL_TOKEN" --cwd="$VERCEL_WORKING_DIRECTORY" --yes | tail -n 1 | tr -d '\r')"
           echo "url=$preview_url" >> "$GITHUB_OUTPUT"
 
       - name: Upsert pull request comment
@@ -89,7 +89,7 @@ jobs:
           <!-- vercel-preview-comment -->
           Preview deployment is ready: ${PREVIEW_URL}
 
-          Update \`VERCEL_WORKDIR\` in \`.github/workflows/preview.yml\` if your deployable app is not at the repository root.
+          Update \`VERCEL_WORKING_DIRECTORY\` in \`.github/workflows/preview.yml\` if your deployable app is not at the repository root.
           EOF
           )"
 
