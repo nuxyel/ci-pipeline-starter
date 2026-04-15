@@ -1,5 +1,10 @@
 # ci-pipeline-starter
 
+[![Python CI](https://github.com/nuxyel/ci-pipeline-starter/actions/workflows/python.yml/badge.svg)](https://github.com/nuxyel/ci-pipeline-starter/actions/workflows/python.yml)
+[![Node CI](https://github.com/nuxyel/ci-pipeline-starter/actions/workflows/node.yml/badge.svg)](https://github.com/nuxyel/ci-pipeline-starter/actions/workflows/node.yml)
+[![Security](https://github.com/nuxyel/ci-pipeline-starter/actions/workflows/security.yml/badge.svg)](https://github.com/nuxyel/ci-pipeline-starter/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+
 `ci-pipeline-starter` is a GitHub Actions CI/CD template for Python and Node.js/TypeScript projects. It ships with working quality gates, security scanning, preview deployment wiring, release automation, and two minimal example apps that can be used to validate the template before adapting it to a real project.
 
 
