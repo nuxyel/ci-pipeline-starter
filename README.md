@@ -7,7 +7,6 @@
 
 `ci-pipeline-starter` is a GitHub Actions CI/CD template for Python and Node.js/TypeScript projects. It ships with working quality gates, security scanning, preview deployment wiring, release automation, and two minimal example apps that can be used to validate the template before adapting it to a real project.
 
-
 ## Quick Start
 
 1. Use this repository as a template or clone it.
